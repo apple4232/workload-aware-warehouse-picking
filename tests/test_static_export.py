@@ -34,7 +34,7 @@ class StaticExportTests(unittest.TestCase):
                 self.assertEqual(details['101:3:clustered:0']['results'][0]['path'], [[0, 0], [4, 0]])
                 self.assertEqual(summary['101:3:clustered:0'][0]['distance'], 5)
                 self.assertNotIn('path', summary['101:3:clustered:0'][0])
-                self.assertIn('/static_api.js', (output / 'index.html').read_text())
+                self.assertIn('/static_api.js', (output / 'index.html').read_text(encoding='utf-8'))
                 with self.assertRaises(FileExistsError):
                     with patch.object(export_static, 'Dataset', FakeDataset), patch.object(export_static, 'ALGORITHMS', ('nn',)):
                         export_static.export(output)

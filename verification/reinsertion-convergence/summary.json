@@ -1,0 +1,105 @@
+{
+  "twice": {
+    "attempts": 1350,
+    "mean_distance_m": 227.04296296296297,
+    "median_total_ms": 7.601149991387501,
+    "p95_total_ms": 27.203000005101785,
+    "max_total_ms": 74.0737000014633,
+    "over_200ms": 0
+  },
+  "original_proposed": {
+    "attempts": 1350,
+    "mean_distance_m": 226.63703703703703,
+    "median_total_ms": 8.81394998577889,
+    "p95_total_ms": 29.04850000049919,
+    "max_total_ms": 64.57919999957085,
+    "over_200ms": 0
+  },
+  "converged": {
+    "attempts": 1350,
+    "mean_distance_m": 227.04296296296297,
+    "median_total_ms": 7.1440499887103215,
+    "p95_total_ms": 24.709700024686754,
+    "max_total_ms": 53.11870001605712,
+    "over_200ms": 0
+  },
+  "converged_segment": {
+    "attempts": 1350,
+    "mean_distance_m": 226.61333333333334,
+    "median_total_ms": 8.922749984776601,
+    "p95_total_ms": 29.825000005075708,
+    "max_total_ms": 69.99739998718724,
+    "over_200ms": 0
+  },
+  "segment_after_convergence": {
+    "improved": 89,
+    "equal": 1261,
+    "worse": 0,
+    "mean_saving_m": 0.42962962962962964,
+    "ci95_seed_bootstrap_m": [
+      0.32592592592592595,
+      0.5422222222222222
+    ],
+    "by_size": {
+      "15": {
+        "tasks": 450,
+        "improved": 48,
+        "mean_saving_m": 0.6933333333333334
+      },
+      "20": {
+        "tasks": 450,
+        "improved": 34,
+        "mean_saving_m": 0.4888888888888889
+      },
+      "50": {
+        "tasks": 450,
+        "improved": 7,
+        "mean_saving_m": 0.10666666666666667
+      }
+    }
+  },
+  "convergence": {
+    "min_passes": 1,
+    "median_passes": 1.0,
+    "max_passes": 3,
+    "histogram": {
+      "1": 1154,
+      "2": 182,
+      "3": 14
+    },
+    "passes_include_final_no_change_sweep": true,
+    "tasks_with_remaining_improvement_after_two_passes": 0
+  },
+  "comparisons": {
+    "twice_minus_converged_m": 0.0,
+    "original_proposed_minus_converged_m": -0.4059259259259259,
+    "original_proposed_minus_converged_segment_m": 0.023703703703703703
+  },
+  "environment": {
+    "python": "3.12.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "source_commit": "870e2c1242156668b1eebe21ddfeaafb2dd1bc2e",
+    "seeds": [
+      3000,
+      3029
+    ],
+    "tasks": 1350,
+    "methods": 4,
+    "randomized_order": true,
+    "timing_repetitions": 1,
+    "safety_timeout_s": 10,
+    "reference_budget_s": 0.2,
+    "shared_preprocessing": false,
+    "convergence_certificate_outside_timing": true,
+    "previously_inspected_seeds": true
+  },
+  "source_hashes": {
+    "source\\experiments\\workloads.py": "2d2b75481ad4991fb91e50208201ac392eb9c4976e4c37e331148d0816e10355",
+    "source\\experiments\\__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "source\\picking\\algorithms.py": "f4ae722d1cdf8f8f93a3001aeb1936929974f936872ed79462852dfd54b241ef",
+    "source\\picking\\distances.py": "0dd64dee9f52ab4465ca5ce55dbd16a93a90951a763a72eb5aaef9d0bb91154e",
+    "source\\picking\\graph.py": "5c27cf161b4a9be8fa3ca9b763ebd40947f87d53f0e91e116a43ec176251f2e3",
+    "source\\picking\\runner.py": "6c08012387460863553e3d91b2bcb2033fa2bae133dca8820a84ee0f84b9d8ce",
+    "source\\picking\\__init__.py": "914e03102b6f61f5ad7d6380054bcd02d9ee8eb8646604cba2d429d160a293c3"
+  }
+}

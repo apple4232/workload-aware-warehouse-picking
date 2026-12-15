@@ -1,246 +1,185 @@
 # Workload-Aware Warehouse Picking
 
-This project asks a practical question: **when one picker must collect items and deliver them to a fixed conveyor, which routing method should be used for each task?**
+**A3 team project: final submission and reproducible research snapshot.**
 
-The picker starts at `S`, visits every required location in `P`, and finishes at `C`. The project compares route distance and computation time. Its longer-term goal is to build simple algorithm-selection rules from experiments, rather than assume one method is best for every order.
+[Presentation video](https://drive.google.com/file/d/1-xmgqgTwKIK-8sQXdgv6diA5KNJoIU7X/view) | [Presentation slides](assets/presentation.pdf) | [Published demonstration](https://warehouse-picking-lab-demo.didtlcks0228.chatgpt.site/) | [Run locally](#run-the-project) | [Original development repository](https://github.com/apple4232/Team_A3_Algorithm-project)
 
-**Current status - November 20, 2026:** the warehouse model, routing algorithms, experiment tools, offline selection study, and local demonstration are implemented. The request runner uses a manually selected algorithm; multi-picker simulation remains future work.
+The project began with a question from hands-on outbound picking: when one worker collects items from several shelves and finishes at a conveyor, should every task use the same routing algorithm? We compare exact and heuristic methods, learn a simple selection rule, and improve large-task routes with reinsertion followed by short-window dynamic programming.
 
-## 1. What does one task mean?
+This repository preserves the team's original Git history through [`Sichan` at `870e2c1`](https://github.com/apple4232/Team_A3_Algorithm-project/tree/870e2c1242156668b1eebe21ddfeaafb2dd1bc2e), then adds submission documentation and an archived post-presentation check. It is a team deliverable, not a claim of sole authorship. [Provenance and contributions](docs/provenance.md)
 
-An order may require visits to five shelf locations today and fifteen tomorrow. The warehouse and conveyor stay in place; the required locations and the picker's start can change.
+## What improved?
 
-| Term | Meaning in this project |
-|---|---|
-| `S` | The picker's starting position |
-| `P` | The required picking locations |
-| `C` | One fixed handoff point connected to the conveyor process |
-| `n` | The number of distinct required locations, not the number of units |
-| Workload | One task: its start, required locations, and associated characteristics |
-| Exact method | A method that proves the shortest route when its computation completes |
-| Heuristic | A method that produces a route without proving global optimality |
-| Selector | A future rule that chooses a method from task characteristics before solving |
+| Study | Comparison | Observed result | Scope |
+|---|---|---|---|
+| Local improvement | NN + 2-opt versus NN | **7.43% mean per-task relative distance reduction** | 2,025 held-out candidate comparisons |
+| Algorithm selection | Count rule versus fixed NN + 2-opt | **1.426 m shorter per task**, about **0.85%** of baseline mean distance | 2,025 held-out tasks; 15 seed groups |
+| Large-task improvement | Reinsertion then Segment DP versus reinsertion twice, both after NN + 2-opt | **0.406 m shorter per task**; seed-group 95% interval **0.290-0.527 m** | 1,350 fresh tasks; 30 seed groups |
+| Post-presentation check | Segment DP after reinsertion reaches a relocation local optimum | **0.430 m further reduction**; 89/1,350 tasks improved | Reuses large-task seeds; supplementary evidence |
 
-The route ends at `C`; it does not return to `S`. Multiple requests at one location share one visit. The physical path may revisit aisles or pass a required location before its planned turn.
+These have different comparison sets and aggregation rules. **Do not add the improvements.** Distances describe synthetic aisle routes, not measured field productivity or physical picking time.
 
-The initial scope is **one picker + N required locations + one fixed conveyor**. Each task is assumed to fit in one basket. Multiple pickers, congestion, batching, capacity-constrained trips, and order deadlines are outside the current implementation.
+## Problem and model
 
-This is a synthetic picking-zone model. It is not a replica of a particular fulfillment center or a claim about a company's internal routing system.
+A task starts at `S`, visits every required location in `P`, and ends at conveyor `C`, without returning to `S`. Several requested units at one shelf share a visit: `n` counts **distinct locations**, not units. Each task is assumed to fit in one basket.
 
-## 2. How does the calculation work?
+The fixed warehouse has ten vertical aisles, 40 m long and 4 m apart, joined at `y = 0, 20, 40 m`. Its graph has **210 nodes, 227 undirected edges and 180 shelf locations**, with `C = (36,0)`. Distances follow walkable aisle centerlines, never shortcuts through shelves. This is a controlled synthetic picking zone inspired by operations, not a replica of a Coupang facility. Storage, layout, batching and routing interact in actual systems; the initial model isolates routing and task characteristics.[1][2]
 
-The program separates two questions:
-
-1. **How far apart are two locations along the aisles?** Dijkstra computes shared shortest distances and paths.
-2. **In what order should the locations be visited?** Each routing candidate uses the same distance table to choose an order.
-
-The selected order is then expanded into actual aisle segments.
+### Two separate questions
 
 ```text
-Fixed warehouse + task S, P, C
-    -> validate the task and consolidate duplicate requests
-    -> prepare shared distances and paths with Dijkstra
-    -> run a manually specified visit-order method
-    -> optionally improve the order with 2-opt
-    -> reconstruct and validate the aisle path
-    -> return distance, timing, and execution status
+Fixed warehouse + task (S, P, C)
+    -> validate inputs and consolidate duplicate requests
+    -> Dijkstra: shared shortest distances and path predecessors
+    -> visit-order algorithm and optional local improvement
+    -> reconstruct and validate the actual aisle path
+    -> distance, stage timings, execution status and fallback provenance
 ```
 
-The experiment package contains an offline rule trainer and held-out policy evaluation. The request runner still requires a manually selected algorithm; see [Role B experiments](docs/08-role-b-experiments.md).
+**Dijkstra answers how far apart locations are; it does not choose their complete visit order.** Candidate-only comparisons share a prepared distance table. Full-request measurements include their own preparation and final path checks.
 
-## 3. What is implemented?
+## Algorithms and trade-offs
 
-| Component | Current behavior |
-|---|---|
-| Warehouse | A fixed, undirected aisle graph with nonnegative distances |
-| Task validation | Existing-node checks, duplicate consolidation, and endpoint handling |
-| Shared distances | Dijkstra distance tables and predecessor information |
-| Routing candidates | Given Order, Exhaustive Search, Subset DP, NN, and two Conveyor-Aware directions |
-| Route improvement | One shared fixed-endpoint 2-opt implementation |
-| Request execution | Manually specified candidate, an NN fallback route, and stage timings |
-| Verification | Automated routing and experiment tests, including exact-solution agreement and failure handling |
+| Method | Role | Guarantee or limitation |
+|---|---|---|
+| Given Order | Preserve input visit order | Basic reference, no optimality guarantee |
+| Exhaustive Search | Enumerate visit permutations | Exact if completed; factorial growth |
+| Subset DP | Reuse visited-set / last-location subproblems | Exact if completed; `O(n^2 * 2^n)` time, `O(n * 2^n)` array storage |
+| Nearest Neighbor (NN) | Choose the nearest unvisited location | Fast initial route; may be suboptimal |
+| Conveyor-Aware plus/minus | Minimize `d(current,p) +/- beta*d(p,C)` | Neither direction guarantees improvement |
+| 2-opt | Reverse an internal route segment | Local improvement; S/C fixed; deadline/evaluation limits |
+| Reinsertion | Remove each location and test insertion positions | One-location neighborhood; one pass need not reach a local optimum |
+| Segment DP | Exactly reorder a short window | Exact only with its outside neighbors fixed; whole-route method remains heuristic |
 
-The experiment package provides feature extraction, seeded A-H workload views, batch measurements and offline selection rules. The production request runner has not integrated those rules, and A local demonstration is available below. See [Role B experiments](docs/08-role-b-experiments.md).
+Subset DP adapts Held-Karp's sequencing approach.[3] Classical warehouse-specific exact algorithms exploit particular layouts; their guarantees do not automatically apply to arbitrary aisle graphs.[4]
 
-### The warehouse
+### Why test a plausible heuristic?
 
-| Setting | Current implementation |
-|---|---|
-| Vertical aisles | 10, at x = 0, 4, ..., 36 m |
-| Aisle length | 40 m |
-| Cross aisles | y = 0, 20, 40 m |
-| Picking locations | y = 2, 4, ..., 38 m on each aisle, excluding y = 20 |
-| Conveyor | Fixed at (36, 0) |
-| Default start | (0, 0) |
-| Graph size | 210 nodes, 227 undirected edges, 180 picking locations |
+On a straight aisle, take `S=8`, required locations `{1,9}`, and `C=0`. NN produces `8 -> 9 -> 1 -> 0`, distance **10**. CA-plus with coefficient 1 can choose `8 -> 1 -> 9 -> 0`, distance **24**. Favoring conveyor-near items early can leave an expensive return trip. 2-opt repairs this example, without making that heuristic universally best.
 
-Distances follow aisle centerlines. Horizontal edges exist only on the three cross aisles, so the graph cannot cut through shelves.
+We implement both score directions and test them. With beta 0.5, CA-minus + 2-opt beat NN + 2-opt on 282 evaluation tasks, tied 1,357 and lost 386; its routes were about **0.99 m longer on average**. [Detailed results](docs/09-role-b-results.md)
 
-### The routing candidates
+## Workload and fair comparison
 
-| CLI name | What it does |
-|---|---|
-| `given` | Keeps the first occurrence of each input location |
-| `nn` | Repeatedly visits the nearest unvisited location |
-| `exhaustive` | Checks every visit permutation |
-| `dp` | Uses subset DP to reuse partial-route calculations |
-| `ca-plus` | Minimizes `d(current, item) + coefficient * d(item, C)` |
-| `ca-minus` | Minimizes `d(current, item) - coefficient * d(item, C)` |
-| `nn+2opt` | Improves an NN order |
-| `nn+2opt+reinsert` | Improves the NN + 2-opt order by moving one location at a time |
-| `nn+2opt+reinsert-twice` | Applies reinsertion twice |
-| `nn+2opt+reinsert+segment-dp` | Applies reinsertion, then optimizes small consecutive segments with DP |
-| `ca-plus+2opt` | Improves a CA-plus order |
-| `ca-minus+2opt` | Improves a CA-minus order |
+The environment stays fixed while tasks vary. Features can be correlated; a synthetic pattern is not a real-world classification of orders.
 
-Conveyor-Aware is an experimental candidate, not a guaranteed improvement. A positive sign can favor conveyor-near items earlier; a negative sign can favor conveyor-far items earlier. A zero coefficient reproduces NN under the same tie rule.
-
-2-opt keeps `S` and `C` fixed and reverses internal segments. It accepts the first genuine improvement, restarts its search, and stops at a local optimum or a configured limit.
-
-## 4. How can I run it?
-
-The project is verified with **Python 3.12.2** and uses only the standard library. No additional packages are required.
-
-From the repository root:
-
-```sh
-python -m unittest discover -s tests -v
-python -m picking --algorithm dp
-python -m picking --algorithm ca-plus+2opt --coefficient 0.5
-```
-
-The CLI runs one fixed five-location example and prints JSON. It exits with code 0 for a completed request and 1 otherwise. Unicode escapes in JSON messages are valid JSON text.
-
-To use your own task:
-
-```python
-from picking import build_warehouse
-from picking.runner import run_request
-
-result = run_request(
-    build_warehouse(),
-    start=(0, 0),
-    required=[(0, 8), (8, 14), (20, 30), (32, 6)],
-    algorithm="nn+2opt",
-    budget_seconds=2.0,
-)
-print(result.status, result.distance, result.path)
-```
-
-Coordinates must be existing graph nodes. Available shelf locations are in `graph.picking_locations`. Requests at the start, conveyor, or other existing nodes are also supported. Inserting arbitrary positions inside an edge is not implemented.
-
-## 5. How should I read the result?
-
-- `order` contains the internal required locations. Requests at `S` or `C` are served at those endpoints.
-- `path` contains the actual aisle-node sequence, including both endpoints.
-- `distance` includes the final leg to the conveyor.
-- `requested_result` describes the requested algorithm's own outcome.
-- `returned_algorithm` identifies the route actually returned.
-- `optimal` is true only when an exact method completes and that result is returned within the request budget.
-
-The request runner first obtains an NN route. If the requested candidate stops, it returns the shorter feasible route among the available candidate and NN routes. It preserves the requested failure status: a returned route does not turn a timeout into a successful exact run.
-
-For direct candidate comparisons, use `Task.create`, `prepare_distances`, and `solve`. This interface reuses one distance table and does not run the NN fallback automatically. The batch benchmark is available in `experiments`.
-
-### Initial limits
-
-| Limit | Development default |
-|---|---|
-| Total request budget | 2 seconds |
-| Exhaustive size guard | 7 internal required locations |
-| DP size guard | 15 internal required locations |
-| DP array-buffer estimate | 256 MiB |
-| 2-opt search | At most 10,000 segment evaluations |
-
-These are development safeguards, not experimentally selected routing thresholds. `Limits` can change the size, memory-estimate, and 2-opt guards.
-
-Time limits are checked cooperatively; they do not forcibly terminate the process. Total timing includes validation, preprocessing, fallback preparation, search, and path reconstruction/verification. A request can exceed its budget and reports that fact. Preprocessing may time out before a feasible route is available.
-
-The memory guard estimates the DP cost and parent arrays. It does not cap total process memory. The current 2-opt formula assumes undirected distances. Caching and one-way aisles are not implemented.
-
-## 6. What has been verified?
-
-The original 27 routing tests cover warehouse structure, aisle-only paths, exact-method agreement, route coverage, empty and duplicate requests, endpoint requests, zero-length edges, unreachable inputs, limit handling, and fallback reporting.
-
-A useful counterexample is a straight aisle with S = 8, required locations 1 and 9, and C = 0:
-
-| Method | Route | Distance |
-|---|---|---:|
-| NN | 8 -> 9 -> 1 -> 0 | 10 |
-| CA-plus, coefficient = 1 | 8 -> 1 -> 9 -> 0 | 24 |
-| CA-plus followed by 2-opt | 8 -> 9 -> 1 -> 0 | 10 |
-
-This demonstrates why destination-aware scoring must be tested rather than assumed to help. A second, fixed warehouse example and the full validation record are in the [completion report](docs/06-stage2-stage3-completion.md). Neither example is a large performance experiment.
-
-## 7. What will the experiments study?
-
-The workload description has five features:
-
-| Feature | Meaning |
+| Feature | Definition |
 |---|---|
 | `n` | Number of distinct required locations |
-| `dispersion` | Mean shortest aisle distance across all required-location pairs |
-| `start_mean` | Mean distance from S to the required locations |
-| `conveyor_mean` | Mean distance from the required locations to C |
-| `pattern` | Clustered, Random-Stow-like, or Directional generation pattern |
+| `dispersion` | Mean shortest aisle distance between required-location pairs |
+| `start_mean` | Mean distance from S to required locations |
+| `conveyor_mean` | Mean distance from required locations to C |
+| `pattern` | Item-placement label, not warehouse geometry |
 
-Layout and C stay fixed. Pattern and the numerical features can be correlated, so results must record realized distances rather than assume independent factors.
+The original study has **4,050 tasks**: nine sizes (`3,5,7,8,10,12,15,20,50`), five placement conditions (three base patterns and a mirrored pair), three starts and thirty seed groups. Even seeds 100-128 are development; odd seeds 101-129 are evaluation: **2,025 tasks each**. Random-stow-like means uniform sampling here, not a company's actual storage policy.
 
-The implementation plan proposes 1,620 tasks from six sizes, three patterns, three starts, and 30 seeds. Related tasks must remain together when splitting development and evaluation data. The experiment package can generate this base and additional A/B sizes and F pairs; see [Role B experiments](docs/08-role-b-experiments.md).
+Related seed variants stay in the same split. Rules are fitted on development data and frozen before evaluation; a source fingerprint guards compatibility. Methods run in randomized order and returned routes are validated. Bootstrap intervals resample seed groups, not correlated individual tasks. The 0.2 s budget and beta 0.5 are exploratory settings, not an operational SLA. [Full protocol](docs/08-role-b-experiments.md)
 
-The offline study fits rules on development data, freezes them, and compares count-only, numerical and synthetic-pattern inputs on held-out groups. It does not integrate the rules into the request runner.
+## Result 1: select exact methods where they finish
 
-## 8. Where should I look next?
+DP completed all 1,350 evaluation tasks up to twelve locations, timed out on all 225 fifteen-location tasks, and hit configured size guards at twenty and fifty. Exhaustive Search and DP agreed on all **675** tasks where both completed.
 
-| Document | What it explains |
+The learned rule is `n <= 13.5 -> DP; otherwise NN + 2-opt`. **13.5 is a fitted split between observed sizes 12 and 15, not a universal computational boundary.** The original archived study did not contain sizes 13 and 14.
+
+| Policy on the same 2,025 tasks | Mean distance | Median full-policy time | Within-budget completions |
+|---|---:|---:|---:|
+| Fixed NN + 2-opt | 168.290 m | 2.41 ms | 2,025/2,025 |
+| Count rule | 166.864 m | 3.47 ms | 2,025/2,025 |
+
+Mean paired saving is **1.426 m**, with a 95% seed-group interval **1.229-1.630 m**. It improved 295 tasks, tied 1,730 and worsened none in this set. Gains came from small tasks; both policies use the same large-task branch.
+
+Adding numeric features or the pattern label produced the same split. There was no extra gain **in this dataset and one-split model class**, not proof that spatial features are useless. Choosing a method before solving is different from selecting the best result after running all candidates.[5]
+
+![Completed-task median distance by location count](results/full/eval-candidate.svg)
+
+The plot contains **completed candidate medians**, excluding failures from distance statistics. Read it alongside [attempt/completion counts](results/full/eval-candidate-summary.json). It is not the mean-distance policy table above.
+
+## Result 2: combine complementary local improvements
+
+The proposed pipeline is **NN -> 2-opt -> one reinsertion pass -> one Segment DP sweep**. A window contains six consecutive visits; the predecessor and successor **outside** it stay fixed. Windows advance by three and include the last window. Entry/exit costs count, and only full-route decreases are accepted.
+
+The frozen experiment uses **1,350 fresh tasks**: seeds 3000-3029, sizes 15/20/50, five placement conditions and three starts. Earlier full-study item-set duplicates were checked.
+
+| Pipeline | Mean distance | Median full-request time | p95 full-request time |
+|---|---:|---:|---:|
+| NN + 2-opt | 228.317 m | 2.47 ms | 7.73 ms |
+| + one reinsertion pass | 227.111 m | 2.71 ms | 9.09 ms |
+| + two reinsertion passes | 227.043 m | 2.92 ms | 10.45 ms |
+| + reinsertion then Segment DP | **226.637 m** | **3.44 ms** | **11.26 ms** |
+
+All **5,400 runs** completed within the recorded 200 ms budget. The proposed method saved **1.680 m** versus NN + 2-opt and **0.406 m** versus reinsertion twice, with a **0.290-0.527 m** seed-group interval for the latter. The difference between time medians is approximately **0.52 ms**. A separate 60-task, ten-repeat, four-method timing sample recorded 2,400 completions and no budget exceedance.
+
+![Mean distance savings versus NN + 2-opt for four large-task pipelines](assets/two-stage-distance.svg)
+
+Timings were recorded on macOS ARM / Python 3.13.5. Average superiority does not imply winning every task, a strict real-time deadline, optimal window settings or a novel algorithm family. [Method, data and repeated timings](docs/15-two-stage-improvement.md)
+
+## Post-presentation check: after reinsertion stops improving
+
+The original two-pass comparison did **not** certify relocation local optimality. A later Windows check reused those 1,350 tasks, repeated reinsertion until a full sweep made no improvement, and separately checked every one-location relocation. All two-pass routes matched the final routes in visit order.
+
+Segment DP then improved **89 tasks**, tied **1,261** and worsened none: mean further saving **0.430 m**, seed-group interval **0.326-0.542 m**. One fully enumerated example improves from 160 m to 148 m although no single relocation helps.
+
+This is **supplementary verification on inspected seeds**, not fresh independent evaluation. Its safety timeout was 10 s; no observed run exceeded 200 ms, but it did not test a strict 200 ms stopping policy. Certification overhead is outside pipeline timing, and timings were not repeated. [Archived source, script and records](verification/reinsertion-convergence/README.md) | [Q&A evidence boundaries](docs/post-presentation-verification.md)
+
+## Why stop the multi-picker extension?
+
+A separate prototype studied U-shaped conveyor access, repeated tasks, batching, assignment and pickup-zone waiting. Some conditions improved, others worsened, and planning costs exceeded the declared budget. Less distance or waiting does not automatically shorten the last worker's completion time. Physical capacity, fresh evaluation, repeated timing and some LNS propagation checks remained unresolved.
+
+PR #7 was **closed without merging**; this is research potential, not the default scheduler in this submission. [Extension summary](docs/extension-summary.md) | [Full original archive](https://github.com/apple4232/Team_A3_Algorithm-project/blob/project-expansion/docs/20-expansion-study-record.md)
+
+## Run the project
+
+Python 3.10+ and the standard library are sufficient for routing, tests and the demo. Historical environment versions remain in the result metadata. Node.js is only needed for the JavaScript regression check.
+
+```sh
+git clone https://github.com/apple4232/workload-aware-warehouse-picking.git
+cd workload-aware-warehouse-picking
+python -m unittest discover -s tests -v
+node tests/test_demo_filters.js
+python -m picking --algorithm nn+2opt+reinsert+segment-dp --budget-seconds 0.2
+python -m demo
+```
+
+Open **http://127.0.0.1:8765/**, or use `python -m demo --port 8766`. Stop with Ctrl+C. Local recalculation leaves archived records intact. Animation illustrates a route, not walking time. The linked published demo is a separate presentation companion and may not include later checks.
+
+To rerun the frozen experiment, choose a **new** output directory:
+
+```sh
+python -m experiments.two_stage results/two-stage-rerun
+```
+
+For a static saved-results build, run `python -m demo.export_static public`, then `python -m http.server 8767 --directory public`. This version cannot execute Python recalculations. [Reproduction and platform details](docs/reproduction.md)
+
+## Limitations
+
+- One synthetic warehouse; no measured field-productivity claim.
+- The selector is evaluated offline. The ordinary runner takes an explicit algorithm; a combined selector including the proposed method has not been evaluated end to end.
+- Policy evaluation duplicates some preparation. Candidate search time is not full-policy latency.
+- Deadlines are cooperative. A fallback does not make an interrupted exact search successful or optimal; early timeouts may return no route.
+- The preserved `experiments/memory.py` imports Unix-only `resource`, so **the memory sampler does not run on Windows**. Core routing does. A separately tested patch was reverted upstream and is not silently claimed restored here.
+- Saved rule fingerprints include native paths/source bytes. Windows paths, CRLF and real code changes can trigger the guard; do not bypass it to claim historical reproduction.
+- Window size 6, stride 3, beta and the budget are exploratory settings. Reported later sweeps without archived raw evidence are kept separate from validated claims.
+
+## Evidence map
+
+| Location | Contents |
 |---|---|
-| [Research proposal](docs/01-interdeliverable-proposal.md) | Research questions, experimental methodology, and related work |
-| [Algorithm design](docs/02-algorithm-design.md) | Mathematical model and original technical design |
-| [Workload refinement](docs/03-workload-model-refinement.md) | Why five features were retained and the environment was fixed |
-| [Direction summary](docs/04-direction-summary-2026-11-02.md) | Overall direction and later multi-picker extensions |
-| [Implementation baseline](docs/05-implementation-baseline.md) | Initial settings, interfaces, and stage completion criteria |
-| [Completion report](docs/06-stage2-stage3-completion.md) | Implemented behavior, tests, examples, and limitations |
-| [Plan review and open decisions](docs/07-plan-review-and-decisions.md) | Differences between the PDF plan and earlier design |
-| [Role B experiments](docs/08-role-b-experiments.md) | Reproduction, workload generation, measurements, and offline selection |
-| [Role B results](docs/09-role-b-results.md) | Held-out exploratory findings and their limitations |
+| `picking/` | Graph, shared distances, routing and request execution |
+| `experiments/`, `analysis/` | Generation, measurements, training and reporting |
+| `results/full/` | Original workload, development/evaluation records and frozen rules |
+| `results/two-stage-fresh/`, `results/two-stage-repeat/` | Fresh-task comparison and timing repeat sample |
+| `verification/reinsertion-convergence/` | Supplementary verification and frozen source |
+| `demo/`, `tests/` | Local/static viewer and regression checks |
+| `docs/` | English methods, results, provenance and historical checkpoints |
 
-The November 2 documents retain the earlier research design. The baseline and completion report describe the earlier routing checkpoint; the Role B document describes the subsequent experiment workflow.
+Historical documents retain their dated scope; an early 'planned' status is not the final state. [Document index](docs/README.md) | [Development and contribution areas](docs/provenance.md)
 
-Source code is in `picking/`; correctness tests are in `tests/`.
+Submission packaging checks: **44 Python tests passed**, JavaScript regression passed, full saved-data static export completed, and archive reaggregation/local-link checks passed. These are code/data checks, not repeated historical performance measurements. [Check record and remaining limits](docs/submission-checks.md)
 
-The experiment workflow and offline selector evaluation are described in [Role B experiments](docs/08-role-b-experiments.md). Automatic selection in the request runner remains future work.
+## References
 
-## Local demonstration
-
-Clone the repository and start the saved-results viewer (Python 3.10 or newer is required):
-
-```sh
-git clone -b Sichan https://github.com/apple4232/Team_A3_Algorithm-project.git
-cd Team_A3_Algorithm-project
-python3 -m demo
-```
-
-If you already have the repository, start it from the repository root:
-
-```sh
-python3 -m demo
-```
-
-Open `http://127.0.0.1:8765/` in a browser. Python is the only runtime dependency. Use `--port 8766` if the default port is occupied. The server is available only on this computer; stop it with Ctrl+C.
-
-The page compares the stored candidate or complete-request records and animates reconstructed aisle paths. F and H automatically select the matching task on the second map; other views compare two algorithms on the same task. Local recalculation runs all algorithms across all seeds matching the other filters, retains the saved data, and labels newly measured times separately. Conditions and timeouts can change the result. The graph animation is explanatory, not a measurement of physical walking time.
-
-The viewer requires `results/full/tasks.jsonl`, `rules.json`, and the development/evaluation candidate/request JSONL files. The four `*-additional.jsonl` files provide the newer algorithms' saved results; without them those results will be missing. The files are large and loading takes a few seconds. The UI never rewrites the experiment records.
-
-## Static online demonstration
-
-The static build displays saved results only; the local demo above retains recalculation. To build a standalone copy, ensure all four `*-additional.jsonl` files are present and run from the repository root:
-
-```sh
-python3 -m demo.export_static public
-python3 -m http.server 8767 --directory public
-```
-
-Open `http://127.0.0.1:8767/`. The exporter refuses an existing output directory and fails if any result is missing; choose a new directory for another local build. `vercel.json` configures the same export for a Vercel Git build. Source code and every required data file must be included in the connected repository before that build can succeed. The online page links to this repository for local recalculation, so make sure the published GitHub version includes the current code and data before sharing it.
-
-NN remains the distance baseline. Budgeted improvement summaries pair only results completed within budget; request records also report a separate reference comparison when a validated NN route exists after a timeout, including pair and timeout counts. Candidate-only records do not supply a stored validated path for that reference.
+1. Coupang. *The Secrets of the WMS Logistics Technology That Powers Coupang.* [Official background](https://www.coupang.jobs/kr/life-at-coupang/coupang-news/%EC%BF%A0%ED%8C%A1%EC%9D%84-%EC%9B%80%EC%A7%81%EC%9D%B4%EB%8A%94-wms-%EB%AC%BC%EB%A5%98-%EA%B8%B0%EC%88%A0%EC%9D%98-%EB%B9%84%EB%B0%80/). Motivation, not validation of our dimensions or algorithms.
+2. de Koster, R., Le-Duc, T., & Roodbergen, K. J. (2007). *Design and control of warehouse order picking: A literature review.* EJOR, 182(2), 481-501. [DOI](https://doi.org/10.1016/j.ejor.2006.07.009).
+3. Held, M., & Karp, R. M. (1962). *A Dynamic Programming Approach to Sequencing Problems.* J. SIAM, 10(1), 196-210. [DOI](https://doi.org/10.1137/0110015).
+4. Ratliff, H. D., & Rosenthal, A. S. (1983). *Order-Picking in a Rectangular Warehouse: A Solvable Case of the Traveling Salesman Problem.* Operations Research, 31(3), 507-521. [DOI](https://doi.org/10.1287/opre.31.3.507).
+5. Kerschke, P., Hoos, H. H., Neumann, F., & Trautmann, H. (2019). *Automated Algorithm Selection: Survey and Perspectives.* Evolutionary Computation, 27(1), 3-45. [DOI](https://doi.org/10.1162/evco_a_00242).

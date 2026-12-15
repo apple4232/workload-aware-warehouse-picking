@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="900" height="400" preserveAspectRatio="xMinYMin meet" viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="900" height="400"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-400)" style="clip-path: url(#clip)">
+		<g transform="">
+			<text x="30" y="365" style="font-family: Helvetica-Bold; font-size: 17px;fill: rgb(7%,14%,24%); stroke:none;" transform="translate(0,730) scale(1,-1)">Large tasks: mean route distance saved versus NN + 2-opt</text>
+			<text x="30" y="340" style="font-family: Helvetica; font-size: 11px;fill: rgb(29%,33%,41%); stroke:none;" transform="translate(0,680) scale(1,-1)">1,350 paired tasks; whole-route distance; no failed runs in this dataset</text>
+			<g transform="">
+				<g transform="">
+					<rect x="285.0" y="151.25" width="307.51111111111084" height="35.0" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(17%,38%,50%); fill-rule: evenodd;"/>
+					<rect x="285.0" y="203.75" width="324.8888888888865" height="35.0" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(17%,38%,50%); fill-rule: evenodd;"/>
+					<rect x="285.0" y="256.25" width="428.4000000000017" height="35.0" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(17%,38%,50%); fill-rule: evenodd;"/>
+					<g transform=""/>
+				</g>
+				<g transform="">
+					<g transform="">
+						<path d="M 285,90 L 285,300 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+					</g>
+					<g transform="">
+						<path d="M 285,90 L 280,90 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+						<path d="M 285,142.5 L 280,142.5 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+						<path d="M 285,195 L 280,195 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+						<path d="M 285,247.5 L 280,247.5 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+						<path d="M 285,300 L 280,300 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+					</g>
+					<g transform="">
+						<g transform=" matrix(1,0,0,1,277,116.25)">
+							<text x="-53.493" y="-4.4" style="font-family: Helvetica; font-size: 11px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-8) scale(1,-1)">NN + 2-opt</text>
+						</g>
+						<g transform=" matrix(1,0,0,1,277,168.75)">
+							<text x="-87.736" y="-4.4" style="font-family: Helvetica; font-size: 11px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-8) scale(1,-1)">+ reinsertion once</text>
+						</g>
+						<g transform=" matrix(1,0,0,1,277,221.25)">
+							<text x="-88.946" y="-4.4" style="font-family: Helvetica; font-size: 11px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-8) scale(1,-1)">+ reinsertion twice</text>
+						</g>
+						<g transform=" matrix(1,0,0,1,277,273.75)">
+							<text x="-150.711" y="-4.4" style="font-family: Helvetica; font-size: 11px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-8) scale(1,-1)">+ reinsertion then Segment DP</text>
+						</g>
+					</g>
+				</g>
+				<g transform="">
+					<g transform="">
+						<path d="M 285,90 L 795,90 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+					</g>
+					<g transform="">
+						<path d="M 285,90 L 285,85 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+						<path d="M 412.5,90 L 412.5,85 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+						<path d="M 540,90 L 540,85 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+						<path d="M 667.5,90 L 667.5,85 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+						<path d="M 795,90 L 795,85 Z" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1;"/>
+					</g>
+					<g transform="">
+						<g transform=" matrix(1,0,0,1,285,85)">
+							<text x="-2.5" y="-10.0" style="font-family: Times-Roman; font-size: 10px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-20) scale(1,-1)">0</text>
+						</g>
+						<g transform=" matrix(1,0,0,1,412.5,85)">
+							<text x="-6.25" y="-10.0" style="font-family: Times-Roman; font-size: 10px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-20) scale(1,-1)">0.5</text>
+						</g>
+						<g transform=" matrix(1,0,0,1,540,85)">
+							<text x="-2.5" y="-10.0" style="font-family: Times-Roman; font-size: 10px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-20) scale(1,-1)">1</text>
+						</g>
+						<g transform=" matrix(1,0,0,1,667.5,85)">
+							<text x="-6.25" y="-10.0" style="font-family: Times-Roman; font-size: 10px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-20) scale(1,-1)">1.5</text>
+						</g>
+						<g transform=" matrix(1,0,0,1,795,85)">
+							<text x="-2.5" y="-10.0" style="font-family: Times-Roman; font-size: 10px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,-20) scale(1,-1)">2</text>
+						</g>
+					</g>
+				</g>
+			</g>
+			<text x="294.0" y="112.25" style="font-family: Helvetica; font-size: 11px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,224) scale(1,-1)">0.000 m</text>
+			<text x="601.5111111111108" y="164.75" style="font-family: Helvetica; font-size: 11px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,329) scale(1,-1)">1.206 m</text>
+			<text x="618.8888888888865" y="217.25" style="font-family: Helvetica; font-size: 11px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,434) scale(1,-1)">1.274 m</text>
+			<text x="722.4000000000017" y="269.75" style="font-family: Helvetica; font-size: 11px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,539) scale(1,-1)">1.680 m</text>
+			<text x="472.644" y="50" style="font-family: Helvetica; font-size: 12px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,100) scale(1,-1)">Mean distance saved (m)</text>
+			<text x="30" y="20" style="font-family: Helvetica; font-size: 9px;fill: rgb(29%,33%,41%); stroke:none;" transform="translate(0,40) scale(1,-1)">Source: results/two-stage-fresh/summary.json. Historical macOS measurement; see README for timing costs.</text>
+		</g>
+	</g>
+</svg>

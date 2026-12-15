@@ -1,0 +1,5 @@
+# Preserve the frozen follow-up source and raw evidence byte-for-byte on checkout.
+verification/reinsertion-convergence/** -text whitespace=blank-at-eol,-blank-at-eof,space-before-tab,cr-at-eol
+*.md text eol=lf
+*.svg text eol=lf
+*.pdf binary
